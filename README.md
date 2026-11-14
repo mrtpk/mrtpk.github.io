@@ -37,7 +37,11 @@ If you have any feedback or questions, feel free to raise an issue.
 ## Publishing (automated, since 2026-11-14)
 + Posts come from the public `kaizen` repo: `_posts` is a git submodule of `https://github.com/mrtpk/kaizen.git`. The private `kaizen-drafts` repo is never built.
 + `.github/workflows/publish.yml` (on `builder`, the default branch) moves `_posts` to the latest kaizen `master`, builds with Jekyll, checks the build, and deploys to GitHub Pages.
-+ Runs on: a push to `builder`, a manual run (`gh workflow run publish.yml -R mrtpk/mrtpk.github.io`), and every day at 07:00 IST.
++ Runs on: a push to `builder`, a manual run, and every **Monday at 07:00 IST** (weekly schedule).
++ **A new kaizen post is NOT live until the next Monday run.** To publish it at once, run:
+  `gh workflow run publish.yml -R mrtpk/mrtpk.github.io` (or Actions tab > publish > Run workflow).
++ GitHub stops the schedule after 60 days with no activity in this repo. If posts stop appearing, start one manual run; it re-enables the schedule.
++ Check a run: `gh run list -R mrtpk/mrtpk.github.io -w publish -L 3`. The run summary shows the kaizen commit and the post count.
 + GitHub settings it needs: Pages source = "GitHub Actions" (custom domain `www.thomaspaul.dev`), and `builder` allowed in the `github-pages` environment's deployment branches.
 + `_config.yml` sets `timezone: Asia/Kolkata` (post URLs use IST dates) and a strict build (bad front matter or Liquid fails the build).
 + Rollback: set the Pages source back to the `master` branch, which holds the last static build from `publish.sh`.
