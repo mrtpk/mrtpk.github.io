@@ -9,6 +9,10 @@ github_username:  mrtpk
 linkedin_username : mrtpk
 
 show_excerpts: false
+timezone: Asia/Kolkata
+strict_front_matter: true
+liquid:
+  error_mode: strict
 theme: minima
 plugins:
   # - jekyll-feed
