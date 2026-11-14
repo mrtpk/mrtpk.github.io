@@ -8,6 +8,10 @@
 #   * validates the build (index.html, CNAME, posts present) before publishing
 #   * publishes via an isolated clone and only pushes when the build is valid
 #
+# Since the Pages source is "GitHub Actions" (.github/workflows/publish.yml), a push to
+# `master` no longer changes the live site. Use this script as a local build check,
+# or as a fallback after switching the Pages source back to `master`.
+#
 # Usage (from the repo root, on the `builder` branch):
 #   bash publish.sh
 
@@ -41,6 +45,8 @@ command -v bundle >/dev/null 2>&1 || {
 # 1. Ensure the posts submodule (_posts -> kaizen) is present and checked out.
 echo ">> Updating submodules (_posts)..."
 git submodule update --init --recursive
+# Build the latest public kaizen master, as the CI workflow does.
+git submodule update --remote _posts
 
 # 2. Install gems and build the site fresh.
 echo ">> bundle install..."

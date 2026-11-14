@@ -1,0 +1,71 @@
+# Build the Jekyll site with the latest public kaizen master as _posts, and deploy it to GitHub Pages.
+# Pages source must be "GitHub Actions". The private kaizen-drafts repo is never read.
+name: publish
+
+on:
+  push:
+    branches: [builder]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [kaizen-updated]
+  schedule:
+    - cron: "30 1 * * *"  # daily fallback, 07:00 IST
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          ref: builder
+          submodules: true
+
+      - name: Move _posts to the latest kaizen master
+        run: |
+          git submodule update --remote _posts
+          echo "KAIZEN_SHA=$(git -C _posts rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - uses: ruby/setup-ruby@a4effe49ee8ee5b8b5091268c473a4628afb5651  # v1.245.0
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b  # v5.0.0
+
+      - name: Build
+        run: bundle exec jekyll build
+        env:
+          JEKYLL_ENV: production
+
+      - name: Validate
+        run: |
+          test -s _site/index.html
+          test -s _site/assets/CNAME
+          cp _site/assets/CNAME _site/CNAME
+          n=$(find _site -regextype posix-extended -regex '.*/20[0-9]{2}/.*\.html' | wc -l)
+          test "$n" -ge 1
+          echo "kaizen $KAIZEN_SHA: $n post pages" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4.0.5
